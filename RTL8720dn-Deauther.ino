@@ -141,444 +141,136 @@ String makeRedirect(String url) {
   return response;
 }
 
-void handleRoot(WiFiClient &client) {
-  String response = makeResponse(200, "text/html") + R"(
-  <!DOCTYPE html>
-  <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=0.8, minimal-ui">
-    <meta name="theme-color" content="#36393E">
-    <title>RTL8720dn-Deauther</title>
-    <style>
-    /* Base on Spacehuhn css file. Copyright (c) 2020 Spacehuhn Technologies: https://github.com/spacehuhntech/esp8266_deauther */
-      body {
-        background: #36393e;
-        color: #bfbfbf;
-        font-family: sans-serif;
-      }
+void handleRoot(WiFiClient&client) {
+  String response = makeResponse(200, "text/html") + R"ZH(<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BW16 双频去认证控制台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a12;color:#e8e8f0;font-family:"Microsoft YaHei",sans-serif;padding:14px;max-width:900px;margin:0 auto}
+h1{font-size:20px;color:#00d4ff;margin-bottom:4px}
+.sub{font-size:12px;color:#8a93a6;margin-bottom:14px}
+.card{background:#14141f;border:1px solid #26263a;border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;color:#00d4ff;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:#8a93a6;text-align:left;padding:6px 4px;border-bottom:1px solid #26263a;font-weight:normal}
+td{padding:7px 4px;border-bottom:1px solid #1c1c2c}
+.bar{height:6px;border-radius:4px;background:#26263a;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%}
+.btn{display:inline-block;padding:9px 16px;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;text-decoration:none;margin:4px 6px 0 0}
+.b-go{background:#ff4757;color:#fff}
+.b-stop{background:#2ed573;color:#000}
+.b-blue{background:#00d4ff;color:#000}
+.b-gray{background:#26263a;color:#e8e8f0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+input[type=number]{width:80px;padding:7px;background:#0a0a12;border:1px solid #26263a;border-radius:6px;color:#00d4ff;font-size:14px;text-align:center}
+select{padding:7px;background:#0a0a12;border:1px solid #26263a;border-radius:6px;color:#e8e8f0}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1c1c2c;font-size:13px}
+.kv b{color:#00d4ff}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:#26263a;color:#8a93a6}
+.note{font-size:11px;color:#8a93a6;margin-top:8px;line-height:1.7}
+input[type=checkbox]{width:17px;height:17px;accent-color:#ff4757;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>📡 BW16 双频去认证控制台</h1>
+<div class="sub">RTL8720dn-Deauther 中文版 · 仅供授权网络测试</div>
+)ZH";
 
-      h3{
-        background: #2f3136;
-        color: #bfbfbb;
-        padding: .2em 1em;
-        border-radius: 3px;
-        // border-left: solid #20c20e 5px;
-        font-weight: 100;
-        text-align: center;
-        width: 50%;
-      }
+  response += "<div class=\"card\"><h2>📊 运行状态</h2>";
+  response += "<div class=\"kv\"><span>攻击状态</span><b>" + String(isDeauthing ? "运行中" : "已停止") + "</b></div>";
+  response += "<div class=\"kv\"><span>扫描到的网络</span><b>" + String(scan_results.size()) + " 个</b></div>";
+  response += "<div class=\"kv\"><span>已发送攻击帧</span><b>" + String(sent_frames) + "</b></div>";
+  response += "<div class=\"kv\"><span>每轮每目标帧数</span><b>" + String(frames_per_deauth) + "</b></div>";
+  response += "<div class=\"kv\"><span>发送间隔</span><b>" + String(send_delay) + " ms</b></div>";
+  response += "<div class=\"kv\"><span>LED 指示灯</span><b>" + String(led ? "开启" : "关闭") + "</b></div>";
+  response += "<div class=\"row\"><a class=\"btn b-stop\" href=\"/stop\">⏹ 停止攻击</a><a class=\"btn b-blue\" href=\"/rescan\">🔄 重新扫描</a><a class=\"btn b-gray\" href=\"/\">刷新状态</a><a class=\"btn b-gray\" href=\"/led\">💡 LED 开关</a></div>";
+  response += "<div class=\"note\">页面为打开时快照，点“刷新状态”看最新数据；攻击中页面仍可操作、随时可停。</div></div>";
 
-      .centered{
-        display: flex;
-        justify-content: center;
-      }
-      h1 {
-        font-size: 1.7rem;
-        margin-top: 1rem;
-        background: #2f3136;
-        color: #bfbfbb;
-        padding: .2em 1em;
-        border-radius: 3px;
-        border-left: solid #20c20e 5px;
-        border-right: solid #20c20e 5px;
-        font-weight: 100;
-        text-align: center;
-      }
-
-      h2 {
-        font-size: 1.1rem;
-        margin-top: 1rem;
-        background: #2f3136;
-        color: #bfbfbb;
-        padding: .4em 1em;
-        border-radius: 3px;
-        border-left: solid #20c20e 5px;
-        font-weight: 100;
-      }
-
-      table {
-        border-collapse: collapse;
-        width: 100%;
-        min-width: auto;
-        margin-bottom: 2em;
-      }
-
-      td {
-        word-break: keep-all;
-        // padding: 10px 6px;
-        text-align: left;
-        border-bottom: 1px solid #5d5d5d;
-      }
-      
-      .tdMeter {
-        word-break: break-all;
-        // padding: 10px 6px;
-        padding-right: 10px;
-        text-align: left;
-        border-bottom: 1px solid #5d5d5d;
-      }
-
-      .tdFixed{
-        word-break: keep-all;
-        padding: 10px 6px;
-        text-align: center;
-        border-bottom: 1px solid #5d5d5d;
-      }
-
-      th {
-          word-break: break-word;
-          // padding: 10px 6px;
-          text-align: left;
-          border-bottom: 1px solid #5d5d5d;
-      }
-
-      p {
-        margin: .5em 0;
-      }
-      .bold {
-        font-weight: bold;
-      }
-
-      .right {
-        display: flex;
-        flex-direction: row-reverse;
-      }
-
-      .container {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-      }
-
-      .checkBoxContainer {
-        display: block;
-        position: relative;
-        padding-left: 25px;
-        margin-bottom: 12px;
-        cursor: pointer;
-        font-size: 22px;
-        user-select: none;
-        height: 32px;
-      }
-
-      .checkBoxContainer input {
-        position: absolute;
-        opacity: 0;
-        cursor: pointer;
-      }
-
-      .checkmark {
-        position: absolute;
-        top: 8px;
-        left: 0;
-        height: 28px;
-        width: 28px;
-        background-color: #2F3136;
-        border-radius: 4px;
-      }
-
-      .checkmark:after {
-        content: "";
-        position: absolute;
-        display: none;
-      }
-
-      .checkBoxContainer input:checked ~ .checkmark:after {
-        display: block;
-      }
-
-      .checkBoxContainer .checkmark:after {
-        left: 10px;
-        top: 7px;
-        width: 4px;
-        height: 10px;
-        border: solid white;
-        border-width: 0 3px 3px 0;
-        transform: rotate(45deg);
-      }
-              /* Meter */
-      .meter_background{
-        background: #42464D;
-        // width: 100%;
-        word-break: normal;
-        // min-width: 100px;
-        // min-width: 45px;
-      }
-      .meter_forground{
-        color: #fff;
-        padding: 4px 0;
-        /* + one of the colors below
-        (width will be set by the JS) */
-      }
-      .meter_green{
-        background: #43B581;
-      }
-      .meter_orange{
-        background: #FAA61A;
-      }
-      .meter_red{
-        background: #F04747;
-      }
-      .meter_value{
-        padding-left: 8px;
-      }
-
-      @keyframes fadeIn {
-        0% {
-            opacity: 0;
-        }
-        100% {
-            opacity: 1;
-        }
-      }
-
-      hr {
-        background: #3e4146;
-      }
-      
-      .button-container {
-        display: flex; /* Usar flexbox */
-        justify-content: start; /* Espacio entre los botones */
-        align-items: center; /* Centra los elementos horizontalmente */
-        align-content: center;
-        column-gap: 15px;
-      }
-
-      .button-double{
-        display: flex; /* Usar flexbox */
-        flex-direction: column;
-        justify-content: start; /* Espacio entre los botones */
-        align-items: center; /* Centra los elementos horizontalmente */
-        align-content: center;
-        row-gap: 15px;
-      }
-
-      .upload-script,
-      .button,
-      button,
-      input[type=submit],
-      input[type=reset],
-      input[type=button] {
-        display: inline-block;
-        height: 38px;
-        // padding: 0 20px;
-        color: #fff;
-        text-align: center;
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 38px;
-        letter-spacing: .1rem;
-        text-transform: uppercase;
-        text-decoration: none;
-        white-space: nowrap;
-        background: #2f3136;
-        border-radius: 4px;
-        border: 0;
-        cursor: pointer;
-        box-sizing: border-box;
-      }
-
-      button:hover,
-      input[type=submit]:hover,
-      input[type=reset]:hover,
-      input[type=button]:hover {
-        background: #42444a;
-      }
-
-      button:active,
-      input[type=submit]:active,
-      input[type=reset]:active,
-      input[type=button]:active {
-        transform: scale(.93);
-      }
-
-      button:disabled:hover,
-      input[type=submit]:disabled:hover,
-      input[type=reset]:disabled:hover,
-      input[type=button]:disabled:hover {
-        background: white;
-        cursor: not-allowed;
-        opacity: .40;
-        filter: alpha(opacity=40);
-        transform: scale(1);
-      }
-
-      button::-moz-focus-inner {
-        border: 0;
-      }
-
-      input[type=email],
-      input[type=number],
-      input[type=search],
-      input[type=text],
-      input[type=tel],
-      input[type=url],
-      input[type=password],
-      textarea,
-      select {
-        text-align: center;
-        height: 38px;
-        padding: 0 5px;
-      }
-
-      .shortInput{
-        width: 28px;
-      }
-
-      .longInput{
-        width: 138px;
-      }
-    </style>
-  </head>
-  <body>
-  <div class="container">
-    <h1 class="bold">RTL8720dn-Deauther</h1>
-      <div class="right">
-        <div class="button-container">
-          <form method="post" action="/rescan">
-              <input type="submit" value="Rescan Network">
-          </form>
-          <form method="post" action="/refresh">
-              <input type="submit" value="Refresh page">
-          </form>
-        </div>
-      </div>
-      <form method="post" action="/deauth">
-      <h2>Access Points: )" + String(scan_results.size()) + R"(</h2>
-      <div class="centered">
-        <h3 class="bold">5 GHz networks</h3>  
-      </div>
-        <table>
-          <tr>
-            <th>SSID</th>
-            <th class='tdFixed'>CH</th>
-            <th>BSSID</th>
-            <th>RSSI</th>
-            <th class='tdFixed'></th>
-            <th class='selectColumn'></th>
-          </tr>
-  )";
+  response += R"ZH(
+<form class="card" action="/deauth" method="post">
+<h2>🎯 选择目标（可多选）</h2>
+<div class="row" style="margin:0 0 10px">
+<button type="button" class="btn b-gray" onclick="pick(true)">全选</button>
+<button type="button" class="btn b-gray" onclick="pick(false)">清空</button>
+<span class="tag" id="cnt">已选 0 个</span>
+</div>
+<h2 style="color:#ff9f43">5 GHz 网络</h2>
+<table><tr><th></th><th>名称</th><th>信道</th><th>BSSID</th><th>信号</th><th></th></tr>
+)ZH";
 
   for (uint32_t i = 0; i < scan_results.size(); i++) {
     if (scan_results[i].channel >= 36) {
-      String color = "";
-      int width = scan_results[i].rssi + 120;
-      int colorWidth = scan_results[i].rssi + 130;
-
-      if (colorWidth < 50) color = "meter_red";
-      else if (colorWidth < 70) color = "meter_orange";
-      else color = "meter_green";
-
-      response += "<tr>";
-      response += "<td>" + String((scan_results[i].ssid.length() > 0) ? scan_results[i].ssid : "**HIDDEN**") + "</td>";
-      response += "<td class='tdFixed'>" + String(scan_results[i].channel) + "</td>";
-      response += "<td>" + scan_results[i].bssid_str + "</td>";
-      response += "<td class='tdMeter'><div class='meter_background'> <div class='meter_forground " + String(color) + "' style='width: " + String(width) + "%'><div class='meter_value'>" + String(scan_results[i].rssi) + "</div></div></div></td>";
-      response += "<td><label class='checkBoxContainer'><input type='checkbox' name='network' value='" + String(i) + "'><span class='checkmark'></span></label></td>";
-      response += "</tr>";
+      int w = scan_results[i].rssi + 120; if (w < 5) w = 5; if (w > 100) w = 100;
+      int cw = scan_results[i].rssi + 130;
+      String color = (cw < 50) ? "#ff4757" : (cw < 70) ? "#ff9f43" : "#2ed573";
+      String name = (scan_results[i].ssid.length() > 0) ? scan_results[i].ssid : "（隐藏网络）";
+      response += "<tr><td><input type=\"checkbox\" name=\"network\" value=\"" + String(i) + "\" onchange=\"cntUpd()\"></td><td>" + name + "</td><td>" + String(scan_results[i].channel) + "</td><td>" + scan_results[i].bssid_str + "</td><td>" + String(scan_results[i].rssi) + "</td><td><div class=\"bar\"><i style=\"width:" + String(w) + "%;background:" + color + "\"></i></div></td></tr>";
     }
   }
-  response += R"(
-        </table>
-        <div class="centered">
-          <h3 class="bold">2.4 GHz networks</h3>  
-        </div>
-          <table>
-            <tr>
-              <th>SSID</th>
-              <th class='tdFixed'>CH</th>
-              <th>BSSID</th>
-              <th>RSSI</th>
-              <th class='tdFixed'></th>
-              <th class='selectColumn'></th>
-            </tr>
-  )";
+
+  response += R"ZH(
+</table>
+<h2 style="color:#00d4ff;margin-top:14px">2.4 GHz 网络</h2>
+<table><tr><th></th><th>名称</th><th>信道</th><th>BSSID</th><th>信号</th><th></th></tr>
+)ZH";
 
   for (uint32_t i = 0; i < scan_results.size(); i++) {
-    if (scan_results[i].channel <= 14) {
-      String color = "";
-      int width = scan_results[i].rssi + 120;
-      int colorWidth = scan_results[i].rssi + 130;
-
-      if (colorWidth < 50) color = "meter_red";
-      else if (colorWidth < 70) color = "meter_orange";
-      else color = "meter_green";
-      
-      response += "<tr>";
-      response += "<td>" + String((scan_results[i].ssid.length() > 0) ? scan_results[i].ssid : "**HIDDEN**") + "</td>";
-      response += "<td class='tdFixed'>" + String(scan_results[i].channel) + "</td>";
-      response += "<td>" + scan_results[i].bssid_str + "</td>";
-      response += "<td class='tdMeter'><div class='meter_background'> <div class='meter_forground " + String(color) + "' style='width: " + String(width) + "%'><div class='meter_value'>" + String(scan_results[i].rssi) + "</div></div></div></td>";
-      response += "<td><label class='checkBoxContainer'><input type='checkbox' name='network' value='" + String(i) + "'><span class='checkmark'></span></label></td>";
-      response += "</tr>";
+    if (scan_results[i].channel < 36) {
+      int w = scan_results[i].rssi + 120; if (w < 5) w = 5; if (w > 100) w = 100;
+      int cw = scan_results[i].rssi + 130;
+      String color = (cw < 50) ? "#ff4757" : (cw < 70) ? "#ff9f43" : "#2ed573";
+      String name = (scan_results[i].ssid.length() > 0) ? scan_results[i].ssid : "（隐藏网络）";
+      response += "<tr><td><input type=\"checkbox\" name=\"network\" value=\"" + String(i) + "\" onchange=\"cntUpd()\"></td><td>" + name + "</td><td>" + String(scan_results[i].channel) + "</td><td>" + scan_results[i].bssid_str + "</td><td>" + String(scan_results[i].rssi) + "</td><td><div class=\"bar\"><i style=\"width:" + String(w) + "%;background:" + color + "\"></i></div></td></tr>";
     }
   }
-  response += R"(
-        </table>
-            <div class="right">
-              <div class="button-container">
-                <input type="submit" value="Start Attack!">  
-              </div>
-            </div>
-      </form>
-      <div class="right">
-        <form method="post" action="/stop">
-          <div class="button-container">
-            <input type="submit" value="Stop">
-          </div>
-        </form>
-      </div>
-      <h2>Dashboard</h2>
-    <table>
-      <tr><th>State</th><th>Current Value</th></tr>
-  )";
-  response += "<tr><td>Status Attack</td><td>" + String(isDeauthing ? "Running" : "Stopped") + "</th></tr>";
-  response += "<tr><td>LED Enabled</td><td>" + String(led ? "Yes" : "No") + "</th></tr>";
-  response += "<tr><td>Frame Sent</td><td>" + String(sent_frames) + "</th></tr>";
-  response += "<tr><td>Send Delay</td><td>" + String(send_delay) + "</th></tr>";
-  response += "<tr><td>Number of frames send each time</td><td>" + String(frames_per_deauth) + "</th></tr>";
-  response += "</table>";
-  response += R"(
-    <h2>Setup</h2>
-      <div class="right">
-        <div class="button-double">
-          <form method="post" action="/setframes">
-            <div class="button-container">
-              <input class="longInput" type="text" name="frames" placeholder="Number of frames">
-              <input type="submit" value="Set frames">
-            </div>
-          </form>
 
-          <form method="post" action="/setdelay">
-            <div class="button-container">
-              <input class="longInput" type="text" name="delay" placeholder="Send frames delay">
-              <input type="submit" value="Set delay  ">
-            </div>
-          </form>
-        </div>
-      </div>
-    <h2>LED Options</h2>
-      <div class="right">
-        <div class="button-container">
-          <form method="post" action="/led_enable">
-              <input class="green" type="submit" value="Turn on LED">
-          </form>
-
-          <form method="post" action="/led_disable">
-              <input class="red" type="submit" value="Turn off LED">
-          </form>
-        </div>
-      </div>
-  </div>
-  </body>
-  </html>
-  )";
+  response += R"ZH(
+</table>
+<div class="row">
+<label style="font-size:13px">解除原因码
+<select name="reason">
+<option value="1">1 · 未指定</option>
+<option value="2" selected>2 · 先前认证失效</option>
+<option value="3">3 · 站点离开</option>
+<option value="4">4 · 关联超时</option>
+<option value="5">5 · AP 负载过满</option>
+<option value="6">6 · 未认证帧</option>
+<option value="7">7 · 未关联帧</option>
+</select></label>
+<button type="submit" class="btn b-go">🔥 开始攻击所选目标</button>
+</div>
+<div class="note">仅对勾选网络生效；WPA3 / 开启 PMF(802.11w) 的网络不受影响。</div>
+</form>
+<div class="card">
+<h2>⚙️ 参数设置</h2>
+<form class="row" action="/setframes" method="post" style="margin:0">
+<span style="font-size:13px">每轮每目标帧数</span>
+<input type="number" name="frames" min="1" max="100" value=")ZH";
+  response += String(frames_per_deauth);
+  response += R"ZH("><button class="btn b-blue" type="submit">保存</button></form>
+<form class="row" action="/setdelay" method="post">
+<span style="font-size:13px">发送间隔 (ms)</span>
+<input type="number" name="delay" min="1" max="1000" value=")ZH";
+  response += String(send_delay);
+  response += R"ZH("><button class="btn b-blue" type="submit">保存</button></form>
+<div class="note">帧数越大越猛、间隔越小越快；供电不稳时适当调小。</div>
+</div>
+<script>
+function boxes(){return document.querySelectorAll('input[name="network"]')}
+function cntUpd(){var n=0;boxes().forEach(function(b){if(b.checked)n++});document.getElementById('cnt').textContent='已选 '+n+' 个'}
+function pick(v){boxes().forEach(function(b){b.checked=v});cntUpd()}
+cntUpd();
+</script>
+</body>
+</html>
+)ZH";
 
   client.write(response.c_str());
-}
-
-void handle404(WiFiClient &client) {
+}void handle404(WiFiClient &client) {
   String response = makeResponse(404, "text/plain");
   response += "Not found!";
   client.write(response.c_str());
@@ -629,16 +321,34 @@ void loop() {
 
     if (path == "/") {
       handleRoot(client);
-    } else if (path == "/rescan") {
+    } else if (path == "/rescan") {      isDeauthing = false;
+      deauth_channels.clear();
+      chs_idx.clear();
+      current_ch_idx = 0;
       client.write(makeRedirect("/").c_str());
       scanNetworks();
-    } else if (path == "/deauth") {
+    } else if (path == "/stop") {
+      isDeauthing = false;
+      deauth_channels.clear();
+      chs_idx.clear();
+      current_ch_idx = 0;
+      client.write(makeRedirect("/").c_str());
+    } else if (path == "/led") {
+      led = !led;
+      if (led) {
+        digitalWrite(LED_R, HIGH);
+      } else {
+        digitalWrite(LED_R, LOW);
+        digitalWrite(LED_G, LOW);
+        digitalWrite(LED_B, LOW);
+      }
+      client.write(makeRedirect("/").c_str());    } else if (path == "/deauth") {
       std::vector<std::pair<String, String>> post_data = parsePost(request);
       deauth_channels.clear();
       chs_idx.clear();
       for (auto &param : post_data) {
         if (param.first == "network") {
-          int idx = String(param.second).toInt();
+          int idx = String(param.second).toInt();if (idx < 0 || idx >= (int)scan_results.size()) continue;
           int ch = scan_results[idx].channel;
           deauth_channels[ch].push_back(idx);
           chs_idx.push_back(ch);
